@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cake Bakery | SAQLAIN ABBAS </title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background-color: #FFF5E6;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        #cake-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+        
+        .ingredient-btn {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .ingredient-btn:hover, .ingredient-btn:focus {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .ingredient-btn.active {
+            transform: translateY(-3px);
+            border-color: #FF6B6B;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.3);
+        }
+        
+        .saved-cake {
+            transition: all 0.3s ease;
+        }
+        
+        .saved-cake:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        
+        .brush-size-selector {
+            width: 100%;
+            height: 10px;
+            -webkit-appearance: none;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        .brush-size-selector::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #FF6B6B;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .custom-bg {
+            background-color: #FFF5E6;
+        }
+        
+        .cake-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .mobile-menu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        
+        .mobile-menu.open {
+            max-height: 500px;
+        }
+        
+        @media (min-width: 768px) {
+            .game-container {
+                height: 600px;
+            }
+        }
+        
+        /* Animation for baking */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .baking-animation {
+            animation: pulse 1s infinite;
+        }
+        
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 120px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -60px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="font-montserrat text-gray-800 custom-bg">
+    <nav class="bg-white shadow-md py-4 px-6 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <a href="#" class="text-2xl font-playfair font-bold text-pink-500">SAMx Bakers</a>
+            <div class="hidden md:flex space-x-8">
+                <a href="#home" class="hover:text-pink-500 transition">Home</a>
+                <a href="#about" class="hover:text-pink-500 transition">About</a>
+                <a href="#gallery" class="hover:text-pink-500 transition">Gallery</a>
+                <a href="#game" class="hover:text-pink-500 transition">Cake Game</a>
+                <a href="#order" class="hover:text-pink-500 transition">Order</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+        </div>
+        <div id="mobile-menu" class="mobile-menu md:hidden">
+            <div class="flex flex-col space-y-2 mt-4">
+                <a href="#home" class="hover:text-pink-500 transition py-2">Home</a>
+                <a href="#about" class="hover:text-pink-500 transition py-2">About</a>
+                <a href="#gallery" class="hover:text-pink-500 transition py-2">Gallery</a>
+                <a href="#game" class="hover:text-pink-500 transition py-2">Cake Game</a>
+                <a href="#order" class="hover:text-pink-500 transition py-2">Order</a>
+            </div>
+        </div>
+    </nav>
+
+    <section id="home" class="relative h-screen flex items-center justify-center bg-pink-50 overflow-hidden">
+        <div class="absolute inset-0 bg-black opacity-30"></div>
+        <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587" alt="Beautiful cake" class="absolute w-full h-full object-cover">
+        <div class="relative z-10 text-center px-4 max-w-4xl">
+            <h1 class="text-4xl md:text-6xl font-playfair font-bold text-white mb-4">Artisan Cakes for Life's Sweetest Moments</h1>
+            <p class="text-xl text-white mb-8">Handcrafted with love and the finest ingredients</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="#order" class="bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-6 rounded-full transition duration-300">Order Now</a>
+                <a href="#game" class="bg-white hover:bg-gray-100 text-pink-500 font-semibold py-3 px-6 rounded-full transition duration-300">Play Cake Game</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="py-20 px-4">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row items-center gap-12">
+                <div class="md:w-1/2">
+                    <img src="https://images.unsplash.com/photo-1602351447937-745cb720612f" alt="Baker at work" class="rounded-lg shadow-xl w-full h-auto">
+                </div>
+                <div class="md:w-1/2">
+                    <h2 class="text-3xl font-playfair font-bold mb-6">Our Story</h2>
+                    <p class="text-lg mb-4">Founded in 2020, SAMx Bakers began as a passion project in a home kitchen. What started as baking cakes for friends and family quickly grew into a beloved local business.</p>
+                    <p class="text-lg mb-6">We believe in using only the highest quality ingredients, sourced locally whenever possible. Each cake is a work of art, crafted with attention to detail and a whole lot of love.</p>
+                    <div class="bg-pink-100 p-6 rounded-lg">
+                        <h3 class="font-playfair font-bold text-xl mb-2">Our Promise</h3>
+                        <p>Every cake is made fresh to order, with no preservatives or artificial flavors. We specialize in custom designs to make your special occasion even sweeter.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="gallery" class="py-20 px-4 bg-white">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-playfair font-bold text-center mb-12">Cake Gallery</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Gallery items will be populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <section id="game" class="py-20 px-4 custom-bg">
+        <div class="container mx-auto px-4 py-12 max-w-7xl">
+            <h1 class="text-3xl md:text-5xl font-playfair font-bold text-center mb-4 text-pink-700">Professional Cake Decorator</h1>
+            <p class="text-center text-lg md:text-xl mb-8 max-w-2xl mx-auto text-gray-600">Create stunning cake designs with our professional decorating tools</p>
+            
+            <div class="bg-white rounded-xl shadow-2xl overflow-hidden mb-8">
+                <div class="flex flex-col lg:flex-row">
+                    <div class="lg:w-2/3 p-4 md:p-6">
+                        <div class="game-container">
+                            <canvas id="cake-canvas"></canvas>
+                            <div id="baking-timer" class="absolute top-4 right-4 bg-white bg-opacity-80 px-3 py-1 rounded-full text-gray-700 font-bold text-sm md:text-lg hidden">
+                                Baking... <span id="timer-value"></span>s
+                            </div>
+                            <div id="instruction" class="absolute top-4 left-0 right-0 text-center text-gray-700 font-medium text-sm md:text-base"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:w-1/3 p-4 md:p-6 bg-gradient-to-b from-pink-50 to-white">
+                        <div class="overflow-y-auto max-h-[500px] lg:max-h-[600px] pr-2">
+                            <h3 class="font-playfair text-xl md:text-2xl font-bold mb-4 md:mb-6 text-pink-700">Design Tools</h3>
+                            
+                            <div class="mb-4">
+                                <label class="block font-semibold mb-2 text-gray-700">Brush Size</label>
+                                <input type="range" min="1" max="30" value="10" class="brush-size-selector" id="brush-size">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>Small</span>
+                                    <span>Medium</span>
+                                    <span>Large</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2 md:mb-3 text-base md:text-lg text-gray-700">Cake Layers</h4>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <button class="ingredient-btn bg-yellow-100 text-yellow-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="base" data-value="vanilla">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-yellow-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Vanilla</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-brown-100 text-brown-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="base" data-value="chocolate">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-brown-600 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Chocolate</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-red-100 text-red-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="base" data-value="red-velvet">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-red-700 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Red Velvet</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-yellow-200 text-yellow-900 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="base" data-value="carrot">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-orange-500 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Carrot</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2 md:mb-3 text-base md:text-lg text-gray-700">Frosting & Fillings</h4>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <button class="ingredient-btn bg-white text-gray-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="frosting" data-value="vanilla-frosting">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-gray-100 border border-gray-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Vanilla</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-pink-100 text-pink-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="frosting" data-value="pink-frosting">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-pink-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Pink Buttercream</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-blue-100 text-blue-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="frosting" data-value="blue-frosting">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-blue-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Blueberry</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-green-100 text-green-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="frosting" data-value="mint-frosting">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-green-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Mint</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-gray-100 text-gray-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="frosting" data-value="cream-cheese-frosting">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-4 md:h-4 rounded-full bg-gray-300 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Cream Cheese</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2 md:mb-3 text-base md:text-lg text-gray-700">Toppings</h4>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <button class="ingredient-btn bg-red-100 text-red-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="strawberry">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-red-500 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Strawberries</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-blue-100 text-blue-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="blueberry">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-blue-600 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Blueberries</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-yellow-100 text-yellow-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="banana">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-yellow-400 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Banana Slices</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-purple-100 text-purple-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="raspberry">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-purple-500 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Raspberries</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-pink-100 text-pink-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="cherry">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-red-600 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Cherries</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-white text-gray-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="chocolate-shavings">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-gray-500 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Choco Shavings</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-yellow-100 text-yellow-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="topping" data-value="orange-peel">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-orange-400 mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Orange Peel</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2 md:mb-3 text-base md:text-lg text-gray-700">Decorations</h4>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <button class="ingredient-btn bg-yellow-100 text-yellow-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="decoration" data-value="sprinkles">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5 rounded-full bg-yellow-300 mr-1 md:mr-2" style="background: conic-gradient(red, yellow, green, blue, purple, red);"></div>
+                                            <span class="text-sm md:text-base">Sprinkles</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-pink-100 text-pink-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="decoration" data-value="hearts">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5" style="background: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23ff6b6b\'><path d=\'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z\'/></svg>') no-repeat center; background-size: contain;" class="mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Hearts</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-white text-gray-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="decoration" data-value="stars">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5" style="background: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23FFD700\'><path d=\'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z\'/></svg>') no-repeat center; background-size: contain;" class="mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Stars</span>
+                                        </div>
+                                    </button>
+                                    <button class="ingredient-btn bg-purple-100 text-purple-800 py-2 px-3 md:py-3 md:px-4 rounded-lg" 
+                                            data-type="decoration" data-value="flowers">
+                                        <div class="flex items-center">
+                                            <div class="w-3 h-3 md:w-5 md:h-5" style="background: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23FF69B4\'><path d=\'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z\'/></svg>') no-repeat center; background-size: contain;" class="mr-1 md:mr-2"></div>
+                                            <span class="text-sm md:text-base">Flowers</span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-6">
+                                <h4 class="font-semibold mb-2 md:mb-3 text-base md:text-lg text-gray-700">Add a Wish</h4>
+                                <input type="text" id="cake-wish" placeholder="Enter your wish here..." class="w-full p-2 border rounded-md focus:ring-pink-500 focus:border-pink-500 text-sm md:text-base">
+                                <button id="add-wish" class="w-full mt-2 bg-pink-100 hover:bg-pink-200 text-pink-700 py-2 rounded-md font-medium transition text-sm md:text-base">
+                                    Add Wish
+                                </button>
+                            </div>
+
+                            <div class="flex gap-2 md:gap-3">
+                                <button id="bake-cake" class="bg-yellow-200 hover:bg-yellow-300 text-yellow-800 py-2 md:py-3 px-4 md:px-6 rounded-lg flex-1 transition font-semibold flex items-center justify-center text-sm md:text-base">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 mr-1 md:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    Bake Cake
+                                </button>
+                                <button id="reset-game" class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 md:py-3 px-4 md:px-6 rounded-lg flex-1 transition font-semibold flex items-center justify-center text-sm md:text-base">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 mr-1 md:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                    Reset
+                                </button>
+                            </div>
+                            <div class="mt-2 md:mt-4">
+                                <button id="save-cake" class="w-full bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white py-2 md:py-3 px-4 md:px-6 rounded-lg flex-1 transition font-semibold flex items-center justify-center text-sm md:text-base">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5 mr-1 md:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                                    </svg>
+                                    Save Design
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow-2xl p-4 md:p-8">
+                <div class="flex justify-between items-center mb-4 md:mb-6">
+                    <h2 class="font-playfair text-2xl md:text-3xl font-bold text-pink-700">Your Cake Portfolio</h2>
+                    <button id="view-all-btn" class="text-pink-500 hover:text-pink-700 text-sm md:text-base">View All</button>
+                </div>
+                <div id="saved-cakes-container" class="relative">
+                    <div id="saved-cakes" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                        <div class="text-center col-span-full py-8">
+                            <p class="text-gray-500">Your saved designs will appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+            
+        <div id="saved-cakes-modal" class="modal">
+            <div class="modal-content">
+                <span class="close-btn">&times;</span>
+                <h3 class="font-playfair text-xl md:text-2xl font-bold mb-4 text-pink-700">Saved Cake Designs</h3>
+                <div id="modal-saved-cakes" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                    <!-- Modal content will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="order" class="py-20 px-4 bg-white">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-3xl font-playfair font-bold text-center mb-8 md:mb-12">Place Your Order</h2>
+            <form class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                <div>
+                    <label class="block mb-2 font-semibold">Your Name</label>
+                    <input type="text" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block mb-2 font-semibold">Email</label>
+                    <input type="email" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block mb-2 font-semibold">Phone Number</label>
+                    <input type="tel" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block mb-2 font-semibold">Event Date</label>
+                    <input type="date" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block mb-2 font-semibold">Cake Type</label>
+                    <select class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent">
+                        <option>Choose a type</option>
+                        <option>Wedding Cake</option>
+                        <option>Birthday Cake</option>
+                        <option>Cupcakes</option>
+                        <option>Custom Design</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block mb-2 font-semibold">Order Details / Customizations</label>
+                    <textarea rows="5" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-300 focus:border-transparent"></textarea>
+                </div>
+                <div class="md:col-span-2 text-center">
+                    <button type="submit" class="bg-pink-500 hover:bg-pink-600 text-white font-semibold py-3 px-8 rounded-full transition">Submit Order Request</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <footer class="bg-gray-800 text-white py-12 px-4">
+        <div class="max-w-6xl mx-auto text-center">
+            <p>&copy; 2024 SAMx Bakers. All rights reserved.</p>
+            <div class="mt-4 flex justify-center space-x-6">
+                <a href="https://www.linkedin.com/in/saqlainabbas11/" target="_blank" class="text-white hover:text-pink-500 transition">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clip-rule="evenodd"></path>
+                    </svg>
+                </a>
+                <a href="https://www.linkedin.com/in/saqlainabbas11/" target="_blank" class="text-white hover:text-pink-500 transition">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12.315 2c2.43 0 2.784.013 3.808.06 1.064.049 1.791.218 2.427.465a4.902 4.902 0 011.772 1.153 4.902 4.902 0 011.153 1.772c.247.636.416 1.363.465 2.427.048 1.067.06 1.407.06 4.123v.08c0 2.643-.012 2.987-.06 4.043-.049 1.064-.218 1.791-.465 2.427a4.902 4.902 0 01-1.153 1.772 4.902 4.902 0 01-1.772 1.153c-.636.247-1.363.416-2.427.465-1.067.048-1.407.06-4.123.06h-.08c-2.643 0-2.987-.012-4.043-.06-1.064-.049-1.791-.218-2.427-.465a4.902 4.902 0 01-1.772-1.153 4.902 4.902 0 01-1.153-1.772c-.247-.636-.416-1.363-.465-2.427-.047-1.024-.06-1.379-.06-3.808v-.63c0-2.43.013-2.784.06-3.808.049-1.064.218-1.791.465-2.427a4.902 4.902 0 011.153-1.772A4.902 4.902 0 015.45 2.525c.636-.247 1.363-.416 2.427-.465C8.901 2.013 9.256 2 11.685 2h.63zm-.081 1.802h-.468c-2.456 0-2.784.011-3.807.058-.975.045-1.504.207-1.857.344-.467.182-.8.398-1.15.748-.35.35-.566.683-.748 1.15-.137.353-.3.882-.344 1.857-.047 1.023-.058 1.351-.058 3.807v.468c0 2.456.011 2.784.058 3.807.045.975.207 1.504.344 1.857.182.466.399.8.748 1.15.35.35.683.566 1.15.748.353.137.882.3 1.857.344 1.054.048 1.37.058 3.807.058h.468c2.456 0 2.784-.011 3.807-.058.975-.045 1.504-.207 1.857-.344.466-.182.8-.398 1.15-.748.35-.35.566-.683.748-1.15.137-.353.3-.882.344-1.857.048-1.055.058-1.37.058-3.807v-.468c0-2.456-.011-2.784-.058-3.807-.045-.975-.207-1.504-.344-1.857a3.097 3.097 0 00-.748-1.15 3.098 3.098 0 00-1.15-.748c-.353-.137-.882-.3-1.857-.344-1.023-.047-1.351-.058-3.807-.058zM12 6.865a5.135 5.135 0 110 10.27 5.135 5.135 0 010-10.27zm0 1.802a3.333 3.333 0 100 6.666 3.333 3.333 0 000-6.666zm5.338-3.205a1.2 1.2 0 110 2.4 1.2 1.2 0 010-2.4z" clip-rule="evenodd"></path>
+                    </svg>
+                </a>
+                <a href="https://www.linkedin.com/in/saqlainabbas11/" target="_blank" class="text-white hover:text-pink-500 transition">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Mobile menu toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            mobileMenuButton.addEventListener('click', function() {
+                mobileMenu.classList.toggle('open');
+            });
+            
+            // Close mobile menu when clicking on a link
+            document.querySelectorAll('#mobile-menu a').forEach(link => {
+                link.addEventListener('click', function() {
+                    mobileMenu.classList.remove('open');
+                });
+            });
+
+            // Cake data for the gallery
+            const cakes = [
+                {
+                    id: 1,
+                    name: "Classic Vanilla Wedding Cake",
+                    description: "Three-tier vanilla cake with buttercream frosting and fresh flowers",
+                    image: "https://images.unsplash.com/photo-1495147466023-ac5c588e2e94",
+                    category: "wedding"
+                },
+                {
+                    id: 2,
+                    name: "Chocolate Birthday Cake",
+                    description: "Rich chocolate cake with chocolate ganache and sprinkles",
+                    image: "https://images.unsplash.com/photo-1571115177098-24ec42ed204d",
+                    category: "birthday"
+                },
+                {
+                    id: 3,
+                    name: "Red Velvet Cupcakes",
+                    description: "Classic red velvet cupcakes with cream cheese frosting",
+                    image: "https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7",
+                    category: "cupcakes"
+                },
+                {
+                    id: 4,
+                    name: "Carrot Cake",
+                    description: "Moist carrot cake with cream cheese frosting and walnuts",
+                    image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62",
+                    category: "specialty"
+                },
+                {
+                    id: 5,
+                    name: "Rainbow Layer Cake",
+                    description: "Vibrant rainbow layers with vanilla buttercream",
+                    image: "https://images.unsplash.com/photo-1558301211-0d8c8ddee6ec",
+                    category: "birthday"
+                },
+                {
+                    id: 6,
+                    name: "Elegant Naked Cake",
+                    description: "Semi-naked cake with fresh berries and minimal decoration",
+                    image: "https://images.unsplash.com/photo-1535254973040-607b474cb50d",
+                    category: "wedding"
+                }
+            ];
+
+            // Populate gallery
+            $(document).ready(function() {
+                const gallery = $('.grid');
+                
+                cakes.forEach(cake => {
+                    gallery.append(`
+                        <div class="cake-card bg-white rounded-lg overflow-hidden shadow-md transition duration-300">
+                            <img src="${cake.image}" alt="${cake.name}" class="w-full h-48 md:h-64 object-cover">
+                            <div class="p-4 md:p-6">
+                                <h3 class="font-playfair font-bold text-lg md:text-xl mb-2">${cake.name}</h3>
+                                <p class="text-gray-600 text-sm md:text-base mb-3 md:mb-4">${cake.description}</p>
+                                <span class="inline-block bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded">${cake.category}</span>
+                            </div>
+                        </div>
+                    `);
+                });
+            });
+
+            // Cake game functionality
+            const canvas = document.getElementById('cake-canvas');
+            const ctx = canvas.getContext('2d');
+            const brushSizeInput = document.getElementById('brush-size');
+            const ingredientButtons = document.querySelectorAll('.ingredient-btn');
+            const bakeButton = document.getElementById('bake-cake');
+            const resetButton = document.getElementById('reset-game');
+            const saveButton = document.getElementById('save-cake');
+            const savedCakesContainer = document.getElementById('saved-cakes');
+            const savedCakesModal = document.getElementById('saved-cakes-modal');
+            const modalCloseBtn = savedCakesModal.querySelector('.close-btn');
+            const modalSavedCakesContainer = document.getElementById('modal-saved-cakes');
+            const addWishButton = document.getElementById('add-wish');
+            const cakeWishInput = document.getElementById('cake-wish');
+            const bakingTimer = document.getElementById('baking-timer');
+            const timerValueSpan = document.getElementById('timer-value');
+            const instructionElement = document.getElementById('instruction');
+            const viewAllBtn = document.getElementById('view-all-btn');
+
+            // Game state
+            let gameState = {
+                selectedIngredient: null,
+                brushSize: 10,
+                isDrawing: false,
+                lastX: 0,
+                lastY: 0,
+                cakeBase: 'vanilla',
+                frosting: null,
+                frostingColor: '#FFFFFF',
+                toppings: [],
+                decorations: [],
+                wish: '',
+                savedCakes: [],
+                isBaking: false,
+                isCakeDecorated: false
+            };
+
+            // Color mapping
+            const colors = {
+                'vanilla': '#F8E5D6',
+                'chocolate': '#6B4423',
+                'red-velvet': '#8B0000',
+                'carrot': '#E09559',
+                'vanilla-frosting': '#FFFFFF',
+                'pink-frosting': '#FFD6E0',
+                'blue-frosting': '#ADD8E6',
+                'mint-frosting': '#98FF98',
+                'cream-cheese-frosting': '#F0EAD6',
+                'strawberry': '#FF0000',
+                'blueberry': '#0000FF',
+                'banana': '#FFFF00',
+                'raspberry': '#FF00FF',
+                'cherry': '#FF0000',
+                'chocolate-shavings': '#4D2C1C',
+                'orange-peel': '#FF8C00'
+            };
+            
+            const cakeBaseDimensions = {
+                width: 300,
+                height: 200,
+                topCurveHeight: 20,
+                shadowOffset: 120,
+                shadowRadius: 180,
+                shadowYOffset: 30
+            };
+
+            // Load saved cakes from localStorage
+            function loadFromLocalStorage() {
+                const savedCakes = localStorage.getItem('savedCakes');
+                if (savedCakes) {
+                    gameState.savedCakes = JSON.parse(savedCakes);
+                    renderSavedCakes();
+                }
+            }
+
+            loadFromLocalStorage();
+
+            // Set canvas to full size of container
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+                renderCake();
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Draw cake layer
+            function drawCakeLayer(x, y, type = 'base') {
+                const { width, height, topCurveHeight } = cakeBaseDimensions;
+                
+                ctx.beginPath();
+                ctx.moveTo(x - width/2, y - height/2 + topCurveHeight);
+                
+                // Top curve
+                ctx.bezierCurveTo(
+                    x - width/2, y - height/2,
+                    x + width/2, y - height/2,
+                    x + width/2, y - height/2 + topCurveHeight
+                );
+                
+                // Right side
+                ctx.lineTo(x + width/2, y + height/2 - topCurveHeight);
+                
+                // Bottom curve
+                ctx.bezierCurveTo(
+                    x + width/2, y + height/2,
+                    x - width/2, y + height/2,
+                    x - width/2, y + height/2 - topCurveHeight
+                );
+                
+                // Left side
+                ctx.closePath();
+                ctx.fill();
+
+                // Add cake texture
+                if (type === 'base') {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                    for (let i = 0; i < 50; i++) {
+                        const randX = x - width/2 + Math.random() * width;
+                        const randY = y - height/2 + Math.random() * height;
+                        const size = 2 + Math.random() * 3;
+                        ctx.beginPath();
+                        ctx.arc(randX, randY, size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = colors[gameState.cakeBase];
+                }
+            }
+
+            // Check if point is on cake
+            function isPointOnCake(x, y) {
+                const cakeCenterX = canvas.width / 2;
+                const cakeCenterY = canvas.height / 2;
+                const cakeWidth = cakeBaseDimensions.width;
+                const cakeHeight = cakeBaseDimensions.height;
+                
+                return x > cakeCenterX - cakeWidth/2 && 
+                       x < cakeCenterX + cakeWidth/2 && 
+                       y > cakeCenterY - cakeHeight/2 && 
+                       y < cakeCenterY + cakeHeight/2;
+            }
+
+            // Main render function
+            function renderCake() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw cake shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.beginPath();
+                ctx.ellipse(
+                    canvas.width / 2,
+                    canvas.height / 2 + cakeBaseDimensions.shadowOffset,
+                    cakeBaseDimensions.shadowRadius,
+                    cakeBaseDimensions.shadowYOffset,
+                    0, 0, Math.PI * 2
+                );
+                ctx.fill();
+
+                // Draw cake base
+                ctx.fillStyle = colors[gameState.cakeBase];
+                drawCakeLayer(canvas.width / 2, canvas.height / 2);
+
+                // Draw frosting if exists
+                if (gameState.frosting) {
+                    ctx.fillStyle = gameState.frostingColor;
+                    drawCakeLayer(canvas.width / 2, canvas.height / 2, 'frosting');
+                }
+
+                // Draw toppings
+                gameState.toppings.forEach(topping => {
+                    if (isPointOnCake(topping.x, topping.y)) {
+                        ctx.fillStyle = topping.color;
+                        ctx.beginPath();
+                        ctx.arc(topping.x, topping.y, topping.size / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Add details based on topping type
+                        if (topping.type === 'strawberry') {
+                            ctx.fillStyle = '#00FF00';
+                            ctx.beginPath();
+                            ctx.moveTo(topping.x, topping.y - topping.size / 2);
+                            ctx.lineTo(topping.x - topping.size / 4, topping.y - topping.size / 1.5);
+                            ctx.lineTo(topping.x + topping.size / 4, topping.y - topping.size / 1.5);
+                            ctx.fill();
+                        } else if (topping.type === 'banana') {
+                            ctx.strokeStyle = '#8B4513';
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.ellipse(
+                                topping.x, topping.y,
+                                topping.size / 2,
+                                topping.size / 4,
+                                Math.PI / 4, 0, Math.PI * 2
+                            );
+                            ctx.stroke();
+                        } else if (topping.type === 'chocolate-shavings') {
+                            drawChocolateShavings(ctx, topping.x, topping.y, topping.size);
+                        }
+                    }
+                });
+                
+                // Draw decorations
+                gameState.decorations.forEach(decoration => {
+                    if (isPointOnCake(decoration.x, decoration.y)) {
+                        if (decoration.type === 'sprinkles') {
+                            ctx.fillStyle = ['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF'][Math.floor(Math.random() * 5)];
+                            ctx.beginPath();
+                            ctx.arc(decoration.x, decoration.y, decoration.size / 4, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else if (decoration.type === 'hearts') {
+                            ctx.fillStyle = '#FF6B6B';
+                            drawHeart(ctx, decoration.x, decoration.y, decoration.size);
+                        } else if (decoration.type === 'stars') {
+                            ctx.fillStyle = '#FFD700';
+                            drawStar(ctx, decoration.x, decoration.y, 5, decoration.size / 2, decoration.size / 4);
+                        } else if (decoration.type === 'flowers') {
+                            drawFlower(ctx, decoration.x, decoration.y, decoration.size, '#FF69B4', '#FFD700');
+                        }
+                    }
+                });
+
+                // Draw wish text
+                if (gameState.wish) {
+                    ctx.fillStyle = '#4A5568';
+                    ctx.font = `bold ${Math.min(24, canvas.width / 15)}px 'Playfair Display'`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(gameState.wish, canvas.width / 2, canvas.height / 2 + cakeBaseDimensions.height / 2 - 40);
+                }
+            }
+
+            // Draw chocolate shavings
+            function drawChocolateShavings(ctx, x, y, size) {
+                ctx.fillStyle = '#4D2C1C';
+                for (let i = 0; i < 5; i++) {
+                    const startX = x + (Math.random() - 0.5) * size;
+                    const startY = y + (Math.random() - 0.5) * size;
+                    const endX = startX + (Math.random() - 0.5) * size;
+                    const endY = startY + (Math.random() - 0.5) * size;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(endX, endY);
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+
+            // Draw heart shape
+            function drawHeart(ctx, x, y, size) {
+                ctx.beginPath();
+                ctx.moveTo(x, y + size / 2);
+                ctx.bezierCurveTo(x + size / 2, y - size / 4, x + size, y, x, y - size);
+                ctx.bezierCurveTo(x - size, y, x - size / 2, y - size / 4, x, y + size / 2);
+                ctx.fill();
+            }
+
+            // Draw star shape
+            function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+                let rot = Math.PI / 2 * 3;
+                let x = cx;
+                let y = cy;
+                let step = Math.PI / spikes;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - outerRadius);
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+                }
+                ctx.lineTo(cx, cy - outerRadius);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Draw flower shape
+            function drawFlower(ctx, x, y, size, petalColor, centerColor) {
+                // Center
+                ctx.fillStyle = centerColor;
+                ctx.beginPath();
+                ctx.arc(x, y, size / 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Petals
+                ctx.fillStyle = petalColor;
+                for (let i = 0; i < 6; i++) {
+                    const angle = (Math.PI / 3) * i;
+                    const petalX = x + Math.cos(angle) * (size / 2);
+                    const petalY = y + Math.sin(angle) * (size / 2);
+                    ctx.beginPath();
+                    ctx.arc(petalX, petalY, size / 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Set active button
+            function setActiveButton(type, value) {
+                ingredientButtons.forEach(btn => {
+                    if (btn.dataset.type === type) {
+                        btn.classList.remove('active');
+                    }
+                });
+                const activeBtn = document.querySelector(`.ingredient-btn[data-type="${type}"][data-value="${value}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+            }
+
+            // Show instruction message
+            function showInstruction(message, duration = 3000) {
+                instructionElement.textContent = message;
+                instructionElement.style.opacity = '1';
+                
+                setTimeout(() => {
+                    instructionElement.style.opacity = '0';
+                }, duration);
+            }
+
+            // Reset game
+            function resetGame() {
+                gameState = {
+                    selectedIngredient: null,
+                    brushSize: 10,
+                    isDrawing: false,
+                    lastX: 0,
+                    lastY: 0,
+                    cakeBase: 'vanilla',
+                    frosting: null,
+                    frostingColor: '#FFFFFF',
+                    toppings: [],
+                    decorations: [],
+                    wish: '',
+                    savedCakes: gameState.savedCakes,
+                    isBaking: false,
+                    isCakeDecorated: false
+                };
+                
+                brushSizeInput.value = 10;
+                cakeWishInput.value = '';
+                
+                ingredientButtons.forEach(btn => btn.classList.remove('active'));
+                setActiveButton('base', 'vanilla');
+                
+                renderCake();
+                showInstruction("Game reset! Start decorating your cake.");
+            }
+
+            // Save cake to portfolio
+            function saveCake() {
+                if (!gameState.isCakeDecorated && !gameState.wish) {
+                    showInstruction("Please decorate your cake before saving!", 2000);
+                    return;
+                }
+                
+                const cakeDataURL = canvas.toDataURL('image/png');
+                const newCake = {
+                    id: Date.now(),
+                    imageData: cakeDataURL,
+                    timestamp: new Date().toISOString(),
+                    base: gameState.cakeBase,
+                    frosting: gameState.frosting,
+                    wish: gameState.wish
+                };
+                
+                gameState.savedCakes.unshift(newCake);
+                localStorage.setItem('savedCakes', JSON.stringify(gameState.savedCakes));
+                renderSavedCakes();
+                showInstruction("Your cake has been saved to your portfolio!");
+            }
+
+            // Render saved cakes
+            function renderSavedCakes() {
+                if (gameState.savedCakes.length === 0) {
+                    savedCakesContainer.innerHTML = `<div class="text-center col-span-full py-8"><p class="text-gray-500">Your saved designs will appear here</p></div>`;
+                } else {
+                    savedCakesContainer.innerHTML = '';
+                    // Show only first 4 cakes in main view
+                    const cakesToShow = gameState.savedCakes.slice(0, 4);
+                    
+                    cakesToShow.forEach(cake => {
+                        const cakeElement = document.createElement('div');
+                        cakeElement.className = 'saved-cake bg-pink-50 rounded-lg p-3 shadow-md transition-all duration-300 transform cursor-pointer';
+                        cakeElement.innerHTML = `
+                            <img src="${cake.imageData}" alt="Saved Cake" class="w-full h-32 object-contain rounded-lg mb-2">
+                            <p class="text-xs text-gray-500 text-center">${new Date(cake.timestamp).toLocaleDateString()}</p>
+                        `;
+                        cakeElement.addEventListener('click', function() {
+                            openModal();
+                        });
+                        savedCakesContainer.appendChild(cakeElement);
+                    });
+                }
+            }
+
+            // Render modal with all saved cakes
+            function renderModalSavedCakes() {
+                modalSavedCakesContainer.innerHTML = '';
+                
+                if (gameState.savedCakes.length === 0) {
+                    modalSavedCakesContainer.innerHTML = `<div class="text-center col-span-full py-8"><p class="text-gray-500">No saved designs yet.</p></div>`;
+                    return;
+                }
+                
+                gameState.savedCakes.forEach(cake => {
+                    const cakeElement = document.createElement('div');
+                    cakeElement.className = 'relative group';
+                    cakeElement.innerHTML = `
+                        <div class="bg-white rounded-lg overflow-hidden shadow-md">
+                            <img src="${cake.imageData}" alt="Saved Cake" class="w-full h-32 object-contain">
+                            <div class="p-3">
+                                <p class="text-sm font-medium">${cake.base} cake</p>
+                                <p class="text-xs text-gray-500">${cake.frosting ? cake.frosting.replace('-', ' ') + ' frosting' : 'No frosting'}</p>
+                                <p class="text-xs text-gray-500 truncate">${cake.wish || 'No wish'}</p>
+                                <div class="flex mt-2 space-x-2">
+                                    <button class="load-cake-btn bg-pink-100 hover:bg-pink-200 text-pink-700 py-1 px-2 rounded-md text-xs transition" data-id="${cake.id}">
+                                        Load
+                                    </button>
+                                    <button class="delete-cake-btn bg-gray-100 hover:bg-gray-200 text-gray-700 py-1 px-2 rounded-md text-xs transition" data-id="${cake.id}">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    modalSavedCakesContainer.appendChild(cakeElement);
+                });
+                
+                // Add event listeners for load and delete buttons
+                document.querySelectorAll('.load-cake-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const cakeId = parseInt(this.dataset.id);
+                        loadCake(cakeId);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-cake-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const cakeId = parseInt(this.dataset.id);
+                        deleteCake(cakeId);
+                    });
+                });
+            }
+
+            // Load a saved cake
+            function loadCake(cakeId) {
+                const cake = gameState.savedCakes.find(c => c.id === cakeId);
+                if (!cake) return;
+                
+                // Create a temporary image to get the cake design
+                const img = new Image();
+                img.src = cake.imageData;
+                img.onload = function() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    // Update game state
+                    gameState.cakeBase = cake.base;
+                    gameState.frosting = cake.frosting;
+                    gameState.wish = cake.wish;
+                    gameState.isCakeDecorated = true;
+                    
+                    // Update active buttons
+                    ingredientButtons.forEach(btn => btn.classList.remove('active'));
+                    setActiveButton('base', cake.base);
+                    if (cake.frosting) {
+                        setActiveButton('frosting', cake.frosting);
+                    }
+                    
+                    showInstruction("Cake design loaded successfully!");
+                    closeModal();
+                };
+            }
+
+            // Delete a saved cake
+            function deleteCake(cakeId) {
+                if (confirm("Are you sure you want to delete this cake design?")) {
+                    gameState.savedCakes = gameState.savedCakes.filter(cake => cake.id !== cakeId);
+                    localStorage.setItem('savedCakes', JSON.stringify(gameState.savedCakes));
+                    renderSavedCakes();
+                    renderModalSavedCakes();
+                    showInstruction("Cake design deleted.");
+                }
+            }
+
+            // Open modal
+            function openModal() {
+                renderModalSavedCakes();
+                savedCakesModal.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            }
+
+            // Close modal
+            function closeModal() {
+                savedCakesModal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+
+            // Event listeners
+            canvas.addEventListener('mousedown', function(e) {
+                if (gameState.isBaking) return;
+                
+                gameState.isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                [gameState.lastX, gameState.lastY] = [e.clientX - rect.left, e.clientY - rect.top];
+                
+                if (gameState.selectedIngredient && ['topping', 'decoration'].includes(gameState.selectedIngredient.type)) {
+                    addItem(gameState.lastX, gameState.lastY);
+                }
+            });
+
+            canvas.addEventListener('mousemove', function(e) {
+                if (!gameState.isDrawing || gameState.isBaking) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                if (gameState.frosting && !gameState.selectedIngredient) {
+                    // Draw frosting
+                    if (isPointOnCake(x, y)) {
+                        ctx.strokeStyle = gameState.frostingColor;
+                        ctx.lineJoin = 'round';
+                        ctx.lineCap = 'round';
+                        ctx.lineWidth = gameState.brushSize;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(gameState.lastX, gameState.lastY);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                        
+                        gameState.isCakeDecorated = true;
+                    }
+                } else if (gameState.selectedIngredient && ['topping', 'decoration'].includes(gameState.selectedIngredient.type)) {
+                    if (Math.random() < 0.3) { // Add some randomness
+                        addItem(x, y);
+                    }
+                }
+                
+                [gameState.lastX, gameState.lastY] = [x, y];
+            });
+
+            canvas.addEventListener('mouseup', function() {
+                gameState.isDrawing = false;
+            });
+
+            canvas.addEventListener('mouseout', function() {
+                gameState.isDrawing = false;
+            });
+
+            // Touch support
+            canvas.addEventListener('touchstart', function(e) {
+                if (gameState.isBaking) return;
+                
+                e.preventDefault();
+                gameState.isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                [gameState.lastX, gameState.lastY] = [touch.clientX - rect.left, touch.clientY - rect.top];
+                
+                if (gameState.selectedIngredient && ['topping', 'decoration'].includes(gameState.selectedIngredient.type)) {
+                    addItem(gameState.lastX, gameState.lastY);
+                }
+            });
+
+            canvas.addEventListener('touchmove', function(e) {
+                if (!gameState.isDrawing || gameState.isBaking) return;
+                
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                if (gameState.frosting && !gameState.selectedIngredient) {
+                    // Draw frosting
+                    if (isPointOnCake(x, y)) {
+                        ctx.strokeStyle = gameState.frostingColor;
+                        ctx.lineJoin = 'round';
+                        ctx.lineCap = 'round';
+                        ctx.lineWidth = gameState.brushSize;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(gameState.lastX, gameState.lastY);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                        
+                        gameState.isCakeDecorated = true;
+                    }
+                } else if (gameState.selectedIngredient && ['topping', 'decoration'].includes(gameState.selectedIngredient.type)) {
+                    if (Math.random() < 0.3) { // Add some randomness
+                        addItem(x, y);
+                    }
+                }
+                
+                [gameState.lastX, gameState.lastY] = [x, y];
+            });
+
+            canvas.addEventListener('touchend', function() {
+                gameState.isDrawing = false;
+            });
+
+            // Add item (topping or decoration)
+            function addItem(x, y) {
+                if (!isPointOnCake(x, y)) return;
+                
+                const newItem = {
+                    x: x,
+                    y: y,
+                    type: gameState.selectedIngredient.value,
+                    color: colors[gameState.selectedIngredient.value],
+                    size: gameState.brushSize
+                };
+                
+                if (gameState.selectedIngredient.type === 'topping') {
+                    gameState.toppings.push(newItem);
+                } else {
+                    gameState.decorations.push(newItem);
+                }
+                
+                renderCake();
+                gameState.isCakeDecorated = true;
+            }
+
+            // Ingredient button click handler
+            ingredientButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const type = this.dataset.type;
+                    const value = this.dataset.value;
+
+                    if (type === 'base') {
+                        gameState.cakeBase = value;
+                        gameState.frosting = null;
+                        gameState.toppings = [];
+                        gameState.decorations = [];
+                        gameState.isCakeDecorated = false;
+                        setActiveButton(type, value);
+                        showInstruction(`Selected ${value.replace('-', ' ')} cake base. Now add frosting!`);
+                        renderCake();
+                    } else if (type === 'frosting') {
+                        gameState.frosting = value;
+                        gameState.frostingColor = colors[value];
+                        gameState.selectedIngredient = null;
+                        gameState.isCakeDecorated = false;
+                        setActiveButton(type, value);
+                        showInstruction(`Selected ${value.replace('-', ' ')} frosting. Click and drag to apply!`);
+                        renderCake();
+                    } else if (['topping', 'decoration'].includes(type)) {
+                        gameState.selectedIngredient = { type, value };
+                        setActiveButton(type, value);
+                        showInstruction(`Selected ${value.replace('-', ' ')}. Click and drag to add!`);
+                    }
+                });
+            });
+
+            // Brush size change handler
+            brushSizeInput.addEventListener('input', function() {
+                gameState.brushSize = parseInt(this.value);
+            });
+
+            // Add wish handler
+            addWishButton.addEventListener('click', function() {
+                gameState.wish = cakeWishInput.value.trim();
+                if (gameState.wish) {
+                    renderCake();
+                    showInstruction("Wish added to your cake!");
+                }
+            });
+
+            // Bake cake handler
+            bakeButton.addEventListener('click', function() {
+                if (gameState.isBaking) return;
+                if (!gameState.isCakeDecorated && !gameState.wish) {
+                    showInstruction("Please decorate your cake before baking!", 2000);
+                    return;
+                }
+                
+                gameState.isBaking = true;
+                canvas.classList.add('baking-animation');
+                let timer = 5;
+                bakingTimer.classList.remove('hidden');
+                timerValueSpan.textContent = timer;
+
+                const interval = setInterval(() => {
+                    timer--;
+                    timerValueSpan.textContent = timer;
+                    if (timer <= 0) {
+                        clearInterval(interval);
+                        bakingTimer.classList.add('hidden');
+                        gameState.isBaking = false;
+                        canvas.classList.remove('baking-animation');
+                        showInstruction("Your cake is ready! It looks delicious!");
+                    }
+                }, 1000);
+            });
+
+            // Reset game handler
+            resetButton.addEventListener('click', resetGame);
+
+            // Save cake handler
+            saveButton.addEventListener('click', saveCake);
+
+            // View all button handler
+            viewAllBtn.addEventListener('click', openModal);
+
+            // Modal close button
+            modalCloseBtn.addEventListener('click', closeModal);
+
+            // Close modal when clicking outside
+            window.addEventListener('click', function(event) {
+                if (event.target === savedCakesModal) {
+                    closeModal();
+                }
+            });
+
+            // Initial render
+            setActiveButton('base', 'vanilla');
+            renderCake();
+            showInstruction("Welcome! Select a cake base to start decorating.");
+        });
+    </script>
+</body>
+</html>
